@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;
 
 <div id="app" style="display:none">
 <div class="wrap">
-<div class="row" style="justify-content:space-between"><div><h1 style="margin:0">Teacher Dashboard</h1><div class="kicker">Demonstrate saving, spending, transfers, cards and statements.</div></div><button class="light no-print" onclick="resetDemo()">↻ Reset Demo</button></div>
+<div class="row" style="justify-content:space-between"><div><h1 style="margin:0">Teacher Dashboard</h1><div class="kicker">Demonstrate personal & business banking, transactions, cards and statements.</div></div><button class="light no-print" onclick="resetDemo()">↻ Reset Demo</button></div>
 
 <div class="grid" style="margin-top:18px">
 <div class="card"><div class="label">Total virtual money</div><div class="big" id="totalBal">KSh 0</div></div>
@@ -59,9 +59,9 @@ table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;
 <section id="dashboard" class="panel active">
 <div class="two">
 <div class="card"><h2>Quick transaction</h2>
-<select id="from"></select><select id="action" style="margin-top:8px"><option value="deposit">Deposit / reward</option><option value="withdraw">Withdraw / spend</option><option value="credit">Use credit card</option><option value="repay">Repay credit</option></select>
+<select id="from"></select><select id="action" style="margin-top:8px"><option value="deposit">Deposit / income</option><option value="withdraw">Withdrawal / expense</option><option value="purchase">Card purchase</option><option value="credit">Use credit card</option><option value="repay">Repay credit</option></select>
 <input id="amount" type="number" min="1" placeholder="Amount (KSh)" style="margin-top:8px;width:100%">
-<input id="desc" placeholder="Description e.g. Homework reward" style="margin-top:8px;width:100%">
+<input id="desc" placeholder="Description e.g. Salary, shop purchase, rent" style="margin-top:8px;width:100%"><select id="category" style="margin-top:8px;width:100%"><option>Income</option><option>Food</option><option>Education</option><option>Transport</option><option>Shopping</option><option>Business sales</option><option>Business expense</option><option>Other</option></select>
 <button class="primary" style="margin-top:8px" onclick="quickTx()">Post Transaction</button></div>
 <div class="card"><h2>Transfer money</h2>
 <select id="tf"></select><select id="tt" style="margin-top:8px"></select>
@@ -91,7 +91,7 @@ table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;
 </div>
 </div>
 
-<div id="modal" class="modal"><div class="modalbox"><h2 id="mtitle">Add learner</h2><input id="mname" placeholder="Learner name" style="width:100%"><input id="mbal" type="number" placeholder="Opening balance" style="width:100%;margin-top:8px"><input id="mpin" placeholder="Learner PIN (optional)" style="width:100%;margin-top:8px"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="light" onclick="closeModal()">Cancel</button><button class="primary" onclick="saveLearner()">Save</button></div></div></div>
+<div id="modal" class="modal"><div class="modalbox"><h2 id="mtitle">Add learner</h2><input id="mname" placeholder="Learner or business name" style="width:100%"><select id="mtype" style="width:100%;margin-top:8px"><option value="personal">Personal Account</option><option value="business">Business Account</option></select><input id="mbal" type="number" placeholder="Opening balance" style="width:100%;margin-top:8px"><input id="mpin" placeholder="Learner PIN (optional)" style="width:100%;margin-top:8px"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="light" onclick="closeModal()">Cancel</button><button class="primary" onclick="saveLearner()">Save</button></div></div></div>
 
 <script>
 const KEY='classbank_grade6_v1';
@@ -99,37 +99,41 @@ let data;
 function money(n){return 'KSh '+Number(n).toLocaleString('en-KE',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function seed(){
  data={learners:[
- {id:'CB001',name:'Amina Wanjiku',pin:'1111',balance:2500,creditLimit:5000,creditUsed:0,card:'5399 0012 3456 7001',cvv:'214'},
- {id:'CB002',name:'Brian Otieno',pin:'2222',balance:1800,creditLimit:3000,creditUsed:0,card:'5399 0012 3456 7002',cvv:'581'},
- {id:'CB003',name:'Carol Achieng',pin:'3333',balance:3200,creditLimit:4000,creditUsed:0,card:'5399 0012 3456 7003',cvv:'407'}
+ {id:'CB001',name:'Amina Wanjiku',type:'personal',pin:'1111',balance:2500,creditLimit:5000,creditUsed:0,card:'5399 0012 3456 7001',cvv:'214'},
+ {id:'CB002',name:'Brian Otieno',type:'personal',pin:'2222',balance:1800,creditLimit:3000,creditUsed:0,card:'5399 0012 3456 7002',cvv:'581'},
+ {id:'CB003',name:'Carol Achieng',type:'business',pin:'3333',balance:3200,creditLimit:4000,creditUsed:0,card:'5399 0012 3456 7003',cvv:'407'}
  ],tx:[]};
  data.learners.forEach(l=>addTx(l.id,'OPENING','Opening balance',l.balance,0));
  save();
 }
-function load(){data=JSON.parse(localStorage.getItem(KEY)||'null');if(!data)seed()}
+function load(){
+ data=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(!data) seed();
+ else { data.learners.forEach(l=>{if(!l.type)l.type=(l.name==='Carol Achieng'||l.name==='Mueni Joseph')?'business':'personal'}); save(); }
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function login(){if(document.getElementById('pin').value==='1234'){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';render()}else alert('Incorrect demo PIN. Try 1234.')}
-function addTx(id,type,desc,credit,debit,extra=''){data.tx.push({id, type, desc, credit:Number(credit||0), debit:Number(debit||0), extra, date:new Date().toLocaleString()})}
+function addTx(id,type,desc,credit,debit,extra='',category='Other'){data.tx.push({id,type,desc,credit:Number(credit||0),debit:Number(debit||0),extra,category,date:new Date().toLocaleString()})}
 function learner(id){return data.learners.find(x=>x.id===id)}
 function tab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');render()}
-function fillSelect(id){let s=document.getElementById(id);s.innerHTML=data.learners.map(l=>`<option value="${l.id}">${l.name} (${l.id})</option>`).join('')}
+function fillSelect(id){let s=document.getElementById(id);s.innerHTML=data.learners.map(l=>`<option value="${l.id}">${l.name} — ${l.type==='business'?'Business':'Personal'} (${l.id})</option>`).join('')}
 function render(){
  let total=data.learners.reduce((a,l)=>a+l.balance,0), credit=data.learners.reduce((a,l)=>a+l.creditUsed,0);
  document.getElementById('totalBal').textContent=money(total);document.getElementById('count').textContent=data.learners.length;document.getElementById('txCount').textContent=data.tx.length;document.getElementById('creditTotal').textContent=money(credit);
  ['from','tf','tt','statementLearner'].forEach(fillSelect);
  document.getElementById('recent').innerHTML=txRows(data.tx.slice(-8).reverse());
- document.getElementById('accountsTable').innerHTML=`<table><tr><th>Learner</th><th>Account</th><th>Balance</th><th>Credit used</th><th>Actions</th></tr>${data.learners.map(l=>`<tr><td><b>${l.name}</b></td><td>${l.id}</td><td>${money(l.balance)}</td><td>${money(l.creditUsed)} / ${money(l.creditLimit)}</td><td><button class="light" onclick="viewCard('${l.id}')">Card</button></td></tr>`).join('')}</table>`;
+ document.getElementById('accountsTable').innerHTML=`<table><tr><th>Learner</th><th>Type</th><th>Account</th><th>Balance</th><th>Credit used</th><th>Actions</th></tr>${data.learners.map(l=>`<tr><td><b>${l.name}</b></td><td><span style="font-weight:800">${l.type==='business'?'BUSINESS':'PERSONAL'}</span></td><td>${l.id}</td><td>${money(l.balance)}</td><td>${money(l.creditUsed)} / ${money(l.creditLimit)}</td><td><button class="light" onclick="viewCard('${l.id}')">Card</button></td></tr>`).join('')}</table>`;
  document.getElementById('txTable').innerHTML=txRows(data.tx.slice().reverse());
  document.getElementById('cardArea').innerHTML=data.learners.map(l=>`<div class="cardvisual"><div><b>CLASSBANK</b><div class="small">VIRTUAL DEBIT / CREDIT LEARNING CARD</div></div><div class="cvnum">${l.card}</div><div class="row" style="justify-content:space-between"><span><span class="small">CARD HOLDER</span><br>${l.name.toUpperCase()}</span><span><span class="small">EXPIRY</span><br>12/30</span><span><span class="small">CVV</span><br>${l.cvv}</span></div></div>`).join('');
 }
-function txRows(arr){if(!arr.length)return '<p class="kicker">No transactions yet.</p>';return `<table><tr><th>Date</th><th>Learner</th><th>Type</th><th>Description</th><th>Amount</th></tr>${arr.map(t=>{let l=learner(t.id);let net=t.credit-t.debit;return `<tr><td>${t.date}</td><td>${l?l.name:t.id}</td><td>${t.type}</td><td>${t.desc}</td><td class="${net>=0?'pos':'neg'}">${net>=0?'+':'-'}${money(Math.abs(net))}</td></tr>`}).join('')}</table>`}
+function txRows(arr){if(!arr.length)return '<p class="kicker">No transactions yet.</p>';return `<table><tr><th>Date</th><th>Learner</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr>${arr.map(t=>{let l=learner(t.id);let net=t.credit-t.debit;return `<tr><td>${t.date}</td><td>${l?l.name:t.id}</td><td>${t.type}</td><td>${t.category||'Other'}</td><td>${t.desc}</td><td class="${net>=0?'pos':'neg'}">${net>=0?'+':'-'}${money(Math.abs(net))}</td></tr>`}).join('')}</table>`}
 function quickTx(){
- let l=learner(document.getElementById('from').value), a=Number(document.getElementById('amount').value), type=document.getElementById('action').value, desc=document.getElementById('desc').value||type;
+ let l=learner(document.getElementById('from').value),a=Number(document.getElementById('amount').value),type=document.getElementById('action').value,desc=document.getElementById('desc').value||type,cat=document.getElementById('category').value;
  if(!a||a<=0)return alert('Enter an amount.');
- if(type==='deposit'){l.balance+=a;addTx(l.id,'DEPOSIT',desc,a,0)}
- if(type==='withdraw'){if(l.balance<a)return alert('Insufficient virtual balance.');l.balance-=a;addTx(l.id,'WITHDRAWAL',desc,0,a)}
- if(type==='credit'){if(l.creditUsed+a>l.creditLimit)return alert('Credit limit exceeded.');l.creditUsed+=a;addTx(l.id,'CREDIT PURCHASE',desc,0, a,'credit')}
- if(type==='repay'){if(a>l.creditUsed)return alert('Repayment is greater than credit used.');l.creditUsed-=a;addTx(l.id,'CREDIT REPAYMENT',desc,a,0,'credit')}
+ if(type==='deposit'){l.balance+=a;addTx(l.id,'DEPOSIT',desc,a,0,'',cat)}
+ if(type==='withdraw'||type==='purchase'){if(l.balance<a)return alert('Insufficient virtual balance.');l.balance-=a;addTx(l.id,type==='purchase'?'CARD PURCHASE':'WITHDRAWAL',desc,0,a,'',cat)}
+ if(type==='credit'){if(l.creditUsed+a>l.creditLimit)return alert('Credit limit exceeded.');l.creditUsed+=a;addTx(l.id,'CREDIT PURCHASE',desc,0,a,'credit',cat)}
+ if(type==='repay'){if(a>l.creditUsed)return alert('Repayment is greater than credit used.');l.creditUsed-=a;addTx(l.id,'CREDIT REPAYMENT',desc,a,0,'credit','Credit repayment')}
  save();render();document.getElementById('amount').value='';document.getElementById('desc').value='';alert('Transaction posted successfully.')}
 function transfer(){
  let f=learner(document.getElementById('tf').value),t=learner(document.getElementById('tt').value),a=Number(document.getElementById('tamount').value),d=document.getElementById('tdesc').value||'Transfer';
@@ -137,11 +141,11 @@ function transfer(){
  f.balance-=a;t.balance+=a;addTx(f.id,'TRANSFER OUT',d,0,a,'to '+t.id);addTx(t.id,'TRANSFER IN',d,a,0,'from '+f.id);save();render();alert('Transfer completed.')}
 function addLearner(){document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
-function saveLearner(){let n=document.getElementById('mname').value.trim(),b=Number(document.getElementById('mbal').value||0),p=document.getElementById('mpin').value||'0000';if(!n)return alert('Enter learner name.');let id='CB'+String(data.learners.length+1).padStart(3,'0');let card='5399 0012 3456 '+String(7000+data.learners.length+1);data.learners.push({id,name:n,pin:p,balance:b,creditLimit:3000,creditUsed:0,card,cvv:String(Math.floor(100+Math.random()*900))});if(b)addTx(id,'OPENING','Opening balance',b,0);save();closeModal();render()}
+function saveLearner(){let n=document.getElementById('mname').value.trim(),type=document.getElementById('mtype').value,b=Number(document.getElementById('mbal').value||0),p=document.getElementById('mpin').value||'0000';if(!n)return alert('Enter learner name.');let id='CB'+String(data.learners.length+1).padStart(3,'0');let card='5399 0012 3456 '+String(7000+data.learners.length+1);data.learners.push({id,name:n,type,pin:p,balance:b,creditLimit:type==='business'?10000:3000,creditUsed:0,card,cvv:String(Math.floor(100+Math.random()*900))});if(b)addTx(id,'OPENING','Opening balance',b,0);save();closeModal();render()}
 function viewCard(id){document.querySelectorAll('.tabs button')[3].click();setTimeout(()=>{document.getElementById('cards').scrollIntoView({behavior:'smooth'})},50)}
 function statement(){
  let l=learner(document.getElementById('statementLearner').value), rows=data.tx.filter(t=>t.id===l.id);let opening=rows.filter(t=>t.type==='OPENING').reduce((a,t)=>a+t.credit-t.debit,0);let credits=rows.reduce((a,t)=>a+t.credit,0),debits=rows.reduce((a,t)=>a+t.debit,0);
- document.getElementById('statementOutput').innerHTML=`<div style="margin-top:22px"><h1>CLASSBANK EDUCATIONAL BANK</h1><p><b>Account Statement</b><br>Account holder: ${l.name}<br>Account number: ${l.id}<br>Statement generated: ${new Date().toLocaleString()}</p><table><tr><th>Date</th><th>Description</th><th>Credit</th><th>Debit</th></tr>${rows.map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${t.credit?money(t.credit):''}</td><td>${t.debit?money(t.debit):''}</td></tr>`).join('')}</table><div class="grid" style="margin-top:18px"><div class="card"><div class="label">Credits</div><div class="big">${money(credits)}</div></div><div class="card"><div class="label">Debits</div><div class="big">${money(debits)}</div></div><div class="card"><div class="label">Current balance</div><div class="big">${money(l.balance)}</div></div><div class="card"><div class="label">Credit used</div><div class="big">${money(l.creditUsed)}</div></div></div><p class="kicker">This is a classroom simulation. No real money or financial account is involved.</p></div>`;
+ document.getElementById('statementOutput').innerHTML=`<div style="margin-top:22px"><h1>CLASSBANK EDUCATIONAL BANK</h1><p><b>${l.type==='business'?'BUSINESS':'PERSONAL'} ACCOUNT STATEMENT</b><br>Account holder: ${l.name}<br>Account number: ${l.id}<br>Statement generated: ${new Date().toLocaleString()}</p><table><tr><th>Date</th><th>Description</th><th>Category</th><th>Credit</th><th>Debit</th></tr>${rows.map(t=>`<tr><td>${t.date}</td><td>${t.desc}</td><td>${t.category||'Other'}</td><td>${t.credit?money(t.credit):''}</td><td>${t.debit?money(t.debit):''}</td></tr>`).join('')}</table><div class="grid" style="margin-top:18px"><div class="card"><div class="label">Credits</div><div class="big">${money(credits)}</div></div><div class="card"><div class="label">Debits</div><div class="big">${money(debits)}</div></div><div class="card"><div class="label">Current balance</div><div class="big">${money(l.balance)}</div></div><div class="card"><div class="label">Credit used</div><div class="big">${money(l.creditUsed)}</div></div></div><p class="kicker">This is a classroom simulation. No real money or financial account is involved.</p></div>`;
  document.getElementById('statements').classList.add('active');setTimeout(()=>window.print(),250)
 }
 function resetDemo(){if(confirm('Reset all classroom data to the original demo learners?')){localStorage.removeItem(KEY);seed();render()}}
